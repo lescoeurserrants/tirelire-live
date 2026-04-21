@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Les Cœurs Errants – Tirelire Live</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0f14;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* ===== MODE SÉLECTION ===== */
+  #mode-select {
+    text-align: center;
+    max-width: 400px;
+  }
+  #mode-select h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  #mode-select p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 32px;
+  }
+  .mode-btn {
+    display: block;
+    width: 100%;
+    padding: 18px 24px;
+    margin-bottom: 12px;
+    background: #131c26;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .mode-btn:hover { border-color: #29d9a3; background: #162030; }
+  .mode-btn span {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+  }
+  .mode-btn.green { border-color: #29d9a360; }
+
+  /* ===== ÉCRANS ===== */
+  #screen { display: none; width: 100%; max-width: 900px; }
+
+  /* ===== COMPTEUR ===== */
+  #view-counter {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 40px 20px;
+  }
+  .org-label {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+  }
+
+  /* Digit LED rouge */
+  .led-display {
+    background: #080808;
+    border: 2px solid #1a1a1a;
+    border-radius: 8px;
+    padding: 20px 28px;
+    text-align: center;
+  }
+  .led-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: #29d9a3;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .led-amount {
+    font-family: 'Courier New', monospace;
+    font-size: 72px;
+    font-weight: 700;
+    color: #ff2222;
+    text-shadow: 0 0 20px #ff222244;
+    letter-spacing: 4px;
+    line-height: 1;
+    min-width: 320px;
+    text-align: center;
+  }
+
+  /* Barre de progression */
+  .progress-block { width: 100%; max-width: 500px; }
+  .progress-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: #29d9a3;
+    transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.3);
+  }
+  .progress-pct { color: #29d9a3; font-weight: 500; }
+
+  /* Stats */
+  .stats-row { display: flex; gap: 48px; }
+  .stat { text-align: center; }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 500;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.3);
+    margin-top: 4px;
+  }
+
+  /* Live dot */
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+  }
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #29d9a3;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:0.3; transform:scale(0.7); }
+  }
+
+  /* Dernière mise à jour */
+  .last-update {
+    font-size: 11px;
+    color: rgba(255,255,255,0.2);
+  }
+
+  /* ===== DONATEURS ===== */
+  #view-donors {
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    padding: 32px 20px;
+    width: 100%;
+    max-width: 600px;
+  }
+  .donors-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 20px;
+  }
+  .donors-title {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+  }
+  .donors-count {
+    font-size: 12px;
+    color: rgba(255,255,255,0.2);
+  }
+  .donor-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    animation: slideIn 0.4s ease;
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform:translateY(-8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .donor-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .donor-info { flex: 1; }
+  .donor-name { font-size: 15px; font-weight: 500; color: #fff; }
+  .donor-time { font-size: 12px; color: rgba(255,255,255,0.3); margin-top: 2px; }
+  .donor-amount {
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge-new {
+    display: inline-block;
+    font-size: 9px;
+    background: rgba(41,217,163,0.15);
+    color: #29d9a3;
+    border: 1px solid rgba(41,217,163,0.3);
+    padding: 2px 7px;
+    border-radius: 99px;
+    margin-left: 8px;
+    vertical-align: middle;
+    font-weight: 500;
+  }
+
+  /* ===== BADGE SIMULATION ===== */
+  .sim-badge {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: rgba(255,200,0,0.15);
+    border: 1px solid rgba(255,200,0,0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 11px;
+    color: rgba(255,200,0,0.8);
+    pointer-events: none;
+  }
+
+  /* ===== BOUTON RETOUR ===== */
+  .back-btn {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    cursor: pointer;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- SÉLECTION DU MODE -->
+<div id="mode-select">
+  <h1>Les Cœurs Errants</h1>
+  <p>Choisir l'écran à afficher</p>
+  <button class="mode-btn green" onclick="showScreen('counter')">
+    Compteur
+    <span>Montant total, barre de progression, statistiques</span>
+  </button>
+  <button class="mode-btn" onclick="showScreen('donors')">
+    Derniers donateurs
+    <span>Liste en temps réel des dons reçus</span>
+  </button>
+</div>
+
+<!-- ÉCRANS -->
+<div id="screen">
+
+  <button class="back-btn" onclick="goBack()">← Retour</button>
+
+  <!-- COMPTEUR -->
+  <div id="view-counter">
+    <div class="org-label">Les Cœurs Errants</div>
+
+    <div class="led-display">
+      <div class="led-label">Total collecté</div>
+      <div class="led-amount" id="led-amount">0 €</div>
+    </div>
+
+    <div class="progress-block">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-meta">
+        <span>Objectif <span id="goal-label">5 000 €</span></span>
+        <span class="progress-pct" id="pct-label">0 %</span>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-value" id="nb-donors">0</div>
+        <div class="stat-label">Donateurs</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="avg-don">—</div>
+        <div class="stat-label">Don moyen</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="last-don" style="color:#29d9a3;">—</div>
+        <div class="stat-label">Dernier don</div>
+      </div>
+    </div>
+
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      En direct
+    </div>
+    <div class="last-update" id="last-update">—</div>
+  </div>
+
+  <!-- DONATEURS -->
+  <div id="view-donors">
+    <div class="donors-header">
+      <span class="donors-title">Derniers donateurs</span>
+      <span class="donors-count" id="donors-count">0 don</span>
+    </div>
+    <div id="donors-list"></div>
+  </div>
+
+</div>
+
+<!-- Badge simulation -->
+<div class="sim-badge" id="sim-badge" style="display:none;">Mode simulation — en attente de validation HelloAsso</div>
+
+<script>
+// =============================================
+// CONFIG — à mettre à jour quand HelloAsso est prêt
+// =============================================
+const CONFIG = {
+  orgSlug:      'les-c-urs-errants',   // slug HelloAsso
+  campaignSlug: null,                   // à remplir quand la collecte sera créée
+  goal:         5000,                   // objectif en €
+  refreshMs:    30000,                  // rafraîchissement toutes les 30s
+  orgName:      'Les Cœurs Errants',
+  simulation:   true                    // passer à false quand HelloAsso est actif
+};
+
+// =============================================
+// ÉTAT
+// =============================================
+let state = {
+  total: 0,
+  donors: [],
+  currentView: null
+};
+
+// =============================================
+// NAVIGATION
+// =============================================
+function showScreen(view) {
+  state.currentView = view;
+  document.getElementById('mode-select').style.display = 'none';
+  document.getElementById('screen').style.display = 'block';
+  document.getElementById('view-counter').style.display = view === 'counter' ? 'flex' : 'none';
+  document.getElementById('view-donors').style.display  = view === 'donors'  ? 'flex' : 'none';
+  if (CONFIG.simulation) document.getElementById('sim-badge').style.display = 'block';
+  fetchData();
+}
+
+function goBack() {
+  document.getElementById('mode-select').style.display = 'block';
+  document.getElementById('screen').style.display = 'none';
+  document.getElementById('sim-badge').style.display = 'none';
+  state.currentView = null;
+}
+
+// =============================================
+// DONNÉES — HelloAsso API
+// =============================================
+async function fetchFromHelloAsso() {
+  if (!CONFIG.campaignSlug) throw new Error('Pas de collecte configurée');
+  const url = `https://api.helloasso.com/v5/organizations/${CONFIG.orgSlug}/forms/Fundraiser/${CONFIG.campaignSlug}/payments?pageSize=20`;
+  const res = await fetch(url, {
+    headers: { 'Authorization': 'Bearer ' + getApiKey() }
+  });
+  if (!res.ok) throw new Error('Erreur API HelloAsso');
+  return await res.json();
+}
+
+function getApiKey() {
+  // La clé est stockée dans localStorage (saisie une seule fois)
+  return localStorage.getItem('ha_key') || '';
+}
+
+// =============================================
+// SIMULATION (tant que HelloAsso n'est pas actif)
+// =============================================
+const FAKE_NAMES = ['Marie L.','Thomas B.','Sophie D.','Julien R.','Emma G.',
+  'Nicolas V.','Clara M.','Pierre H.','Léa F.','Antoine C.',
+  'Camille S.','Hugo T.','Manon R.','Paul D.','Alice B.'];
+
+const AVATAR_COLORS = [
+  {bg:'#29d9a320',text:'#29d9a3'},
+  {bg:'#378add20',text:'#85b7eb'},
+  {bg:'#d4537e20',text:'#ed93b1'},
+  {bg:'#ba751720',text:'#ef9f27'},
+  {bg:'#534ab720',text:'#afa9ec'},
+];
+
+function initSimulation() {
+  // Pré-charger quelques dons
+  const preload = [
+    { name:'Marie L.',   amount:50,  ts: Date.now() - 120000 },
+    { name:'Thomas B.',  amount:25,  ts: Date.now() - 240000 },
+    { name:'Sophie D.',  amount:100, ts: Date.now() - 480000 },
+    { name:'Julien R.',  amount:15,  ts: Date.now() - 720000 },
+    { name:'Emma G.',    amount:75,  ts: Date.now() - 900000 },
+  ];
+  preload.forEach(d => {
+    state.total += d.amount;
+    state.donors.unshift(d);
+  });
+  // Nouveaux dons aléatoires toutes les 8-20s
+  function scheduleNext() {
+    const delay = 8000 + Math.random() * 12000;
+    setTimeout(() => {
+      const amount = [5,10,15,20,25,30,50,75,100][Math.floor(Math.random()*9)];
+      const name   = FAKE_NAMES[Math.floor(Math.random()*FAKE_NAMES.length)];
+      state.total += amount;
+      state.donors.unshift({ name, amount, ts: Date.now(), isNew: true });
+      if (state.donors.length > 50) state.donors.pop();
+      setTimeout(() => { if(state.donors[0]) state.donors[0].isNew = false; }, 4000);
+      updateUI();
+      scheduleNext();
+    }, delay);
+  }
+  scheduleNext();
+}
+
+// =============================================
+// FETCH PRINCIPAL
+// =============================================
+async function fetchData() {
+  if (CONFIG.simulation) {
+    updateUI();
+    return;
+  }
+  try {
+    const data = await fetchFromHelloAsso();
+    // Parser la réponse HelloAsso
+    state.total = data.data.reduce((sum, p) => sum + p.amount / 100, 0);
+    state.donors = data.data.map(p => ({
+      name:   p.payer?.firstName + ' ' + (p.payer?.lastName?.[0] || '') + '.',
+      amount: p.amount / 100,
+      ts:     new Date(p.date).getTime()
+    }));
+    updateUI();
+  } catch(e) {
+    console.warn('Erreur fetch HelloAsso:', e.message);
+  }
+}
+
+// =============================================
+// MISE À JOUR DE L'UI
+// =============================================
+function fmt(n) {
+  return Math.round(n).toLocaleString('fr-FR') + ' €';
+}
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60)  return 'À l\'instant';
+  if (s < 120) return 'Il y a 1 min';
+  if (s < 3600) return 'Il y a ' + Math.floor(s/60) + ' min';
+  return 'Il y a ' + Math.floor(s/3600) + ' h';
+}
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+
+function avatarStyle(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+function updateUI() {
+  if (!state.currentView) return;
+
+  const pct = Math.min(100, Math.round(state.total / CONFIG.goal * 100));
+
+  // --- Compteur ---
+  if (state.currentView === 'counter') {
+    document.getElementById('led-amount').textContent = fmt(state.total);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('goal-label').textContent = fmt(CONFIG.goal);
+    document.getElementById('pct-label').textContent = pct + ' %';
+    document.getElementById('nb-donors').textContent = state.donors.length;
+    const avg = state.donors.length
+      ? Math.round(state.donors.reduce((s,d) => s + d.amount, 0) / state.donors.length)
+      : null;
+    document.getElementById('avg-don').textContent = avg !== null ? fmt(avg) : '—';
+    document.getElementById('last-don').textContent = state.donors.length ? fmt(state.donors[0].amount) : '—';
+    const now = new Date();
+    document.getElementById('last-update').textContent =
+      'Mis à jour à ' + now.getHours() + 'h' + String(now.getMinutes()).padStart(2,'0');
+  }
+
+  // --- Donateurs ---
+  if (state.currentView === 'donors') {
+    const count = state.donors.length;
+    document.getElementById('donors-count').textContent = count + ' don' + (count > 1 ? 's' : '');
+    const list = document.getElementById('donors-list');
+    list.innerHTML = state.donors.slice(0, 10).map((d, i) => {
+      const av = avatarStyle(d.name);
+      return `<div class="donor-row">
+        <div class="donor-avatar" style="background:${av.bg};color:${av.text};">${initials(d.name)}</div>
+        <div class="donor-info">
+          <div class="donor-name">${d.name}${i===0&&d.isNew ? '<span class="badge-new">Nouveau</span>' : ''}</div>
+          <div class="donor-time">${timeAgo(d.ts)}</div>
+        </div>
+        <div class="donor-amount" style="color:${i===0?'#29d9a3':'rgba(255,255,255,0.85)'}">${fmt(d.amount)}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// =============================================
+// DÉMARRAGE
+// =============================================
+if (CONFIG.simulation) {
+  initSimulation();
+}
+
+// Rafraîchissement automatique
+setInterval(() => {
+  if (state.currentView) fetchData();
+}, CONFIG.refreshMs);
+
+// Mise à jour des temps écoulés toutes les 30s
+setInterval(() => {
+  if (state.currentView === 'donors') updateUI();
+}, 30000);
+</script>
+</body>
+</html>
